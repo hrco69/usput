@@ -14,7 +14,7 @@
 - [ ] 5–6 screenshotova (barem jedan po glavnom ekranu) u `predaja/screenshots/`
 
 ## Što još osobno moraš napraviti
-1. **Potvrdi GitHub račun** (owner) i način autentikacije — vidi `docs/PROJECT_MEMORY.md` §6. Zatim push na javni repo.
+1. **Potvrdi GitHub račun** (owner) i objavi projekt na javni repozitorij.
 2. **Snimi video** prema `docs/DEMO.md` (2–4 min, desktop web).
 3. **Učitaj video na YouTube** i provjeri link u incognito pregledniku.
 4. **Napravi screenshotove** svih šest ekrana (1440×900) iz pokrenute aplikacije s demo podacima.

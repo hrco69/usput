@@ -29,5 +29,10 @@ Thumbs.db
 # Lokalna predaja s osobnim podacima (ostaje izvan javnog repozitorija)
 predaja/
 
-# Claude Code lokalne postavke
+# Lokalne postavke uređivača / alata
 .claude/
+
+# Interne radne bilješke i upute (ostaju samo lokalno, izvan repozitorija)
+CLAUDE.md
+USPUT_MASTER_PROMPT.md
+docs/PROJECT_MEMORY.md
