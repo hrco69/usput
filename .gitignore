@@ -31,6 +31,7 @@ predaja/
 
 # Lokalne postavke uređivača / alata
 .claude/
+.playwright-mcp/
 
 # Interne radne bilješke i upute (ostaju samo lokalno, izvan repozitorija)
 CLAUDE.md

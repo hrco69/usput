@@ -307,6 +307,8 @@ a:hover { text-decoration: underline; }
   .detail-facts { grid-template-columns: 1fr; }
   .header-inner { min-height: 60px; }
   .main-nav { gap: 14px; font-size: 15px; }
+  /* Dekorativni hero vizual je aria-hidden; na mobilnom ga sakrij radi čistoće i prioriteta pretrage. */
+  .hero-visual { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
