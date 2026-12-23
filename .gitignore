@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Virtualna okruženja
+.venv/
+venv/
+env/
+
+# Flask instance (sadrži lokalni secret i runtime bazu sa stvarnim podacima)
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Lokalne tajne
+.env
+*.key
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Lokalna predaja s osobnim podacima (ostaje izvan javnog repozitorija)
+predaja/
+
+# Claude Code lokalne postavke
+.claude/
