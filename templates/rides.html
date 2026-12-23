@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ride_card %}
+{% block title %}Pretraga vožnji — Usput{% endblock %}
+
+{% block content %}
+<section class="container section">
+  <header class="page-head">
+    <h1>
+      {% if origin or destination %}
+        Vožnje {{ origin or 'bilo gdje' }} → {{ destination or 'bilo gdje' }}
+      {% else %}Sve dostupne vožnje{% endif %}
+    </h1>
+    <p class="result-count">{{ results|length }} {{ 'rezultat' if results|length == 1 else ('rezultata' if results|length < 5 else 'rezultata') }}</p>
+  </header>
+
+  <div class="rides-layout">
+    <form class="filters" method="get" action="{{ url_for('rides') }}">
+      <h2 class="filters-title">Filtri</h2>
+      <div class="field">
+        <label for="f-origin">Polazište</label>
+        <select id="f-origin" name="origin">
+          <option value="">Bilo gdje</option>
+          {% for loc in locations %}<option value="{{ loc }}" {{ 'selected' if loc == origin }}>{{ loc }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-destination">Odredište</label>
+        <select id="f-destination" name="destination">
+          <option value="">Bilo gdje</option>
+          {% for loc in locations %}<option value="{{ loc }}" {{ 'selected' if loc == destination }}>{{ loc }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-date">Datum</label>
+        <input type="date" id="f-date" name="date" value="{{ date }}">
+      </div>
+      <label class="check"><input type="checkbox" name="free" value="1" {{ 'checked' if free_only }}> Samo besplatne</label>
+      <label class="check"><input type="checkbox" name="available" value="0" {{ 'checked' if not available_only }}> Prikaži i popunjene</label>
+      <div class="filters-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Primijeni</button>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('rides') }}">Očisti filtre</a>
+      </div>
+    </form>
+
+    <div class="rides-results">
+      {% if results %}
+        <div class="ride-list">
+          {% for ride in results %}{{ ride_card(ride) }}{% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <p class="empty-title">Nema vožnji za zadane filtre.</p>
+          <p>Pokušaj s drugim polazištem ili datumom.</p>
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('rides') }}">Prikaži sve vožnje</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

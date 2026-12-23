@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_macros.html" import route_line %}
+{% block title %}{{ ride.origin }} → {{ ride.destination }} — Usput{% endblock %}
+
+{% block content %}
+<section class="container section">
+  <a class="back-link" href="{{ url_for('rides') }}">← Natrag na pretragu</a>
+
+  <div class="detail-layout">
+    <div class="detail-main">
+      {% if ride.status == 'cancelled' %}
+        <p class="badge badge-cancelled">Vožnja je otkazana</p>
+      {% elif is_past %}
+        <p class="badge badge-past">Vožnja je prošla</p>
+      {% endif %}
+
+      <div class="detail-when">
+        <span class="detail-date">{{ ride.departure_at | datetime_hr }}</span>
+      </div>
+      <h1 class="detail-route-title">{{ ride.origin }} → {{ ride.destination }}</h1>
+      {{ route_line(ride.origin, ride.destination) }}
+
+      <dl class="detail-facts">
+        <div><dt>Vozač</dt><dd><span class="avatar avatar-sm" aria-hidden="true">{{ ride.driver_name | initials }}</span>{{ ride.driver_name }}</dd></div>
+        {% if ride.car %}<div><dt>Automobil</dt><dd>{{ ride.car }}</dd></div>{% endif %}
+        <div><dt>Slobodna mjesta</dt><dd>{{ ride.available_seats }} od {{ ride.capacity }}</dd></div>
+        <div><dt>Doprinos troškovima</dt><dd class="{% if ride.contribution_cents == 0 %}price-free{% endif %}">{{ ride.contribution_cents | price_hr }}</dd></div>
+      </dl>
+
+      {% if ride.notes %}
+        <div class="detail-notes">
+          <h2>Napomena vozača</h2>
+          <p>{{ ride.notes }}</p>
+        </div>
+      {% endif %}
+
+      {% if is_owner and passengers %}
+        <div class="detail-passengers">
+          <h2>Prijavljeni putnici ({{ passengers|length }})</h2>
+          <ul class="passenger-list">
+            {% for p in passengers %}
+              <li><span class="avatar avatar-sm" aria-hidden="true">{{ p.name | initials }}</span>{{ p.name }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="detail-panel">
+      <div class="panel-card">
+        <span class="panel-price {% if ride.contribution_cents == 0 %}price-free{% endif %}">{{ ride.contribution_cents | price_hr }}</span>
+        <span class="panel-seats {% if ride.available_seats == 0 %}seats-full{% endif %}">
+          {% if ride.available_seats > 0 %}{{ ride.available_seats }} slobodnih mjesta{% else %}Popunjeno{% endif %}
+        </span>
+
+        {% set bookable = ride.status == 'active' and not is_past and ride.available_seats > 0 %}
+
+        {% if is_owner %}
+          <p class="panel-note">Ovo je vaša vožnja.</p>
+          {% if ride.status == 'active' and not is_past %}
+            <a class="btn btn-primary btn-block" href="{{ url_for('ride_edit', ride_id=ride.id) }}">Uredi vožnju</a>
+            <form method="post" action="{{ url_for('ride_cancel', ride_id=ride.id) }}" onsubmit="return confirm('Otkazati cijelu vožnju? Rezervacije putnika više neće biti aktivne.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-ghost btn-block btn-danger">Otkaži vožnju</button>
+            </form>
+          {% endif %}
+        {% elif not current_user %}
+          <p class="panel-note">Za rezervaciju mjesta potrebna je prijava.</p>
+          <a class="btn btn-primary btn-block" href="{{ url_for('login', next=url_for('ride_detail', ride_id=ride.id)) }}">Prijavi se za rezervaciju</a>
+        {% elif has_booking %}
+          <p class="panel-note panel-ok">✓ Imate rezervaciju za ovu vožnju.</p>
+          <a class="btn btn-ghost btn-block" href="{{ url_for('my_rides') }}">Moje rezervacije</a>
+        {% elif bookable %}
+          <form method="post" action="{{ url_for('ride_book', ride_id=ride.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn-primary btn-block">Rezerviraj mjesto</button>
+          </form>
+        {% else %}
+          <p class="panel-note">Ova vožnja trenutno nije dostupna za rezervaciju.</p>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

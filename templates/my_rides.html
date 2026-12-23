@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import route_line %}
+{% block title %}Moje vožnje — Usput{% endblock %}
+
+{% block content %}
+<section class="container section">
+  <header class="page-head"><h1>Moje vožnje</h1></header>
+
+  <div class="my-grid">
+    <div class="my-col">
+      <h2 class="col-title">Moje rezervacije</h2>
+      {% if my_bookings %}
+        <div class="ride-list">
+          {% for ride in my_bookings %}
+            {% set is_future = ride.departure_at > now_iso %}
+            <article class="ride-card ride-card-compact">
+              <div class="ride-card-main">
+                <div class="ride-when"><span class="ride-date">{{ ride.departure_at | date_hr }}</span><span class="ride-time">{{ ride.departure_at | time_hr }}</span></div>
+                {{ route_line(ride.origin, ride.destination) }}
+                <div class="ride-meta">
+                  <span class="driver"><span class="avatar avatar-sm" aria-hidden="true">{{ ride.driver_name | initials }}</span>{{ ride.driver_name }}</span>
+                  {% if ride.status == 'cancelled' %}<span class="badge badge-cancelled">Vožnja otkazana</span>
+                  {% elif not is_future %}<span class="badge badge-past">Prošla</span>
+                  {% else %}<span class="badge badge-ok">Rezervirano</span>{% endif %}
+                </div>
+              </div>
+              <div class="ride-card-side">
+                <span class="price {% if ride.contribution_cents == 0 %}price-free{% endif %}">{{ ride.contribution_cents | price_hr }}</span>
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('ride_detail', ride_id=ride.id) }}">Detalji</a>
+                {% if ride.status == 'active' and is_future %}
+                  <form method="post" action="{{ url_for('booking_cancel', booking_id=booking_ids[ride.id]) }}" onsubmit="return confirm('Otkazati rezervaciju?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="next" value="{{ url_for('my_rides') }}">
+                    <button type="submit" class="btn-link btn-danger">Otkaži rezervaciju</button>
+                  </form>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <p class="empty-title">Još nemaš rezervacija.</p>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('rides') }}">Pronađi vožnju</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="my-col">
+      <h2 class="col-title">Vožnje koje nudim</h2>
+      {% if my_offered %}
+        <div class="ride-list">
+          {% for ride in my_offered %}
+            {% set is_future = ride.departure_at > now_iso %}
+            <article class="ride-card ride-card-compact {% if ride.status == 'cancelled' %}is-cancelled{% endif %}">
+              <div class="ride-card-main">
+                <div class="ride-when"><span class="ride-date">{{ ride.departure_at | date_hr }}</span><span class="ride-time">{{ ride.departure_at | time_hr }}</span></div>
+                {{ route_line(ride.origin, ride.destination) }}
+                <div class="ride-meta">
+                  <span class="seats">{{ ride.booked_count }} / {{ ride.capacity }} popunjeno</span>
+                  {% if ride.status == 'cancelled' %}<span class="badge badge-cancelled">Otkazana</span>
+                  {% elif not is_future %}<span class="badge badge-past">Prošla</span>{% endif %}
+                </div>
+                {% if ride.status != 'cancelled' and passengers_by_ride[ride.id] %}
+                  <p class="passenger-names">Putnici: {{ passengers_by_ride[ride.id] | join(', ') }}</p>
+                {% endif %}
+              </div>
+              <div class="ride-card-side">
+                <span class="price {% if ride.contribution_cents == 0 %}price-free{% endif %}">{{ ride.contribution_cents | price_hr }}</span>
+                <a class="btn btn-ghost btn-sm" href="{{ url_for('ride_detail', ride_id=ride.id) }}">Detalji</a>
+                {% if ride.status == 'active' and is_future %}
+                  <a class="btn-link" href="{{ url_for('ride_edit', ride_id=ride.id) }}">Uredi</a>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <p class="empty-title">Još nisi objavio nijednu vožnju.</p>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('ride_new') }}">Ponudi vožnju</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

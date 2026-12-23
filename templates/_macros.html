@@ -1,0 +1,38 @@
+{# Ponovno iskoristive komponente #}
+
+{% macro route_line(origin, destination) %}
+  <div class="route">
+    <span class="route-point route-start"><span class="route-dot"></span>{{ origin }}</span>
+    <span class="route-point route-end"><span class="route-dot"></span>{{ destination }}</span>
+  </div>
+{% endmacro %}
+
+{% macro ride_card(ride) %}
+  <article class="ride-card">
+    <div class="ride-card-main">
+      <div class="ride-when">
+        <span class="ride-date">{{ ride.departure_at | date_hr }}</span>
+        <span class="ride-time">{{ ride.departure_at | time_hr }}</span>
+      </div>
+      {{ route_line(ride.origin, ride.destination) }}
+      <div class="ride-meta">
+        <span class="driver">
+          <span class="avatar avatar-sm" aria-hidden="true">{{ ride.driver_name | initials }}</span>
+          {{ ride.driver_name }}
+        </span>
+        {% if ride.car %}<span class="ride-car">{{ ride.car }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="ride-card-side">
+      <span class="price {% if ride.contribution_cents == 0 %}price-free{% endif %}">
+        {{ ride.contribution_cents | price_hr }}
+      </span>
+      <span class="seats {% if ride.available_seats == 0 %}seats-full{% endif %}">
+        {% if ride.available_seats > 0 %}
+          {{ ride.available_seats }} slobodn{{ 'o mjesto' if ride.available_seats == 1 else ('a mjesta' if ride.available_seats < 5 else 'ih mjesta') }}
+        {% else %}Popunjeno{% endif %}
+      </span>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('ride_detail', ride_id=ride.id) }}">Detalji vožnje</a>
+    </div>
+  </article>
+{% endmacro %}

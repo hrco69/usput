@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Usput — vozi se usput{% endblock %}</title>
+  <meta name="description" content="Usput — pronađi prijevoz kroz Zagreb ili ponudi slobodno mjesto u svom automobilu.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='8' cy='16' r='4' fill='%23176F58'/%3E%3Ccircle cx='24' cy='16' r='4' fill='%23F5B85C'/%3E%3Cline x1='8' y1='16' x2='24' y2='16' stroke='%23123D38' stroke-width='2'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip-link" href="#main">Preskoči na sadržaj</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="Usput početna">
+        <span class="brand-mark" aria-hidden="true"><span class="dot dot-a"></span><span class="brand-line"></span><span class="dot dot-b"></span></span>
+        <span class="brand-text">usput<span class="brand-dot">.</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Glavna navigacija">
+        <a href="{{ url_for('rides') }}">Pronađi vožnju</a>
+        <a href="{{ url_for('ride_new') }}">Ponudi vožnju</a>
+        {% if current_user %}
+          <a href="{{ url_for('my_rides') }}">Moje vožnje</a>
+          <span class="nav-user">
+            <span class="avatar" aria-hidden="true">{{ current_user.name | initials }}</span>
+            <form method="post" action="{{ url_for('logout') }}" class="logout-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn-link">Odjava</button>
+            </form>
+          </span>
+        {% else %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for('login') }}">Prijava</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <div class="container flash-wrap" aria-live="polite">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-text">usput<span class="brand-dot">.</span></span>
+        <p>Vozi se usput. Zajednički svakodnevni prijevoz po Zagrebu.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Podnožje">
+        <a href="{{ url_for('index') }}">Početna</a>
+        <a href="{{ url_for('rides') }}">Pronađi vožnju</a>
+        <a href="{{ url_for('ride_new') }}">Ponudi vožnju</a>
+      </nav>
+      <p class="footer-note">Studentski MVP projekt · demo podaci su fiktivni.</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

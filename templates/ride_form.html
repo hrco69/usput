@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Uredi vožnju' if mode == 'edit' else 'Ponudi vožnju' }} — Usput{% endblock %}
+
+{% block content %}
+<section class="container section narrow">
+  <header class="page-head">
+    <h1>{{ 'Uredi vožnju' if mode == 'edit' else 'Ponudi vožnju' }}</h1>
+    <p class="muted">Polja označena zvjezdicom (*) su obavezna.</p>
+  </header>
+
+  {% if mode == 'edit' and has_bookings %}
+    <div class="flash flash-info">Vožnja već ima rezervacije: ruta, datum i vrijeme su zaključani, a kapacitet ne može biti manji od broja rezervacija.</div>
+  {% endif %}
+
+  {% set action = url_for('ride_edit', ride_id=ride.id) if mode == 'edit' else url_for('ride_new') %}
+  <form class="form-card" method="post" action="{{ action }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    {% set locked = (mode == 'edit' and has_bookings) %}
+
+    <div class="form-row">
+      <div class="field">
+        <label for="origin">Polazište *</label>
+        <select id="origin" name="origin" {{ 'disabled' if locked }} required>
+          <option value="">Odaberi…</option>
+          {% for loc in locations %}<option value="{{ loc }}" {{ 'selected' if loc == form.get('origin') }}>{{ loc }}</option>{% endfor %}
+        </select>
+        {% if errors.get('origin') %}<span class="field-error">{{ errors.origin }}</span>{% endif %}
+      </div>
+      <div class="field">
+        <label for="destination">Odredište *</label>
+        <select id="destination" name="destination" {{ 'disabled' if locked }} required>
+          <option value="">Odaberi…</option>
+          {% for loc in locations %}<option value="{{ loc }}" {{ 'selected' if loc == form.get('destination') }}>{{ loc }}</option>{% endfor %}
+        </select>
+        {% if errors.get('destination') %}<span class="field-error">{{ errors.destination }}</span>{% endif %}
+      </div>
+    </div>
+    {% if locked %}
+      <input type="hidden" name="origin" value="{{ form.get('origin') }}">
+      <input type="hidden" name="destination" value="{{ form.get('destination') }}">
+    {% endif %}
+
+    <div class="form-row">
+      <div class="field">
+        <label for="date">Datum polaska *</label>
+        <input type="date" id="date" name="date" value="{{ form.get('date', '') }}" {{ 'disabled' if locked }} required>
+      </div>
+      <div class="field">
+        <label for="time">Vrijeme polaska *</label>
+        <input type="time" id="time" name="time" value="{{ form.get('time', '') }}" {{ 'disabled' if locked }} required>
+      </div>
+      {% if errors.get('date') %}<span class="field-error">{{ errors.date }}</span>{% endif %}
+    </div>
+    {% if locked %}
+      <input type="hidden" name="date" value="{{ form.get('date') }}">
+      <input type="hidden" name="time" value="{{ form.get('time') }}">
+    {% endif %}
+
+    <div class="form-row">
+      <div class="field">
+        <label for="capacity">Slobodna mjesta *</label>
+        <select id="capacity" name="capacity" required>
+          {% for n in [1,2,3,4] %}<option value="{{ n }}" {{ 'selected' if form.get('capacity')|string == n|string }}>{{ n }}</option>{% endfor %}
+        </select>
+        {% if errors.get('capacity') %}<span class="field-error">{{ errors.capacity }}</span>{% endif %}
+      </div>
+      <div class="field">
+        <label for="contribution">Doprinos troškovima (€)</label>
+        <input type="text" inputmode="decimal" id="contribution" name="contribution" placeholder="npr. 1,50" value="{{ form.get('contribution', '') }}">
+        <span class="field-hint">0–10 €, informativno. Prazno = besplatno.</span>
+        {% if errors.get('contribution') %}<span class="field-error">{{ errors.contribution }}</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="car">Automobil</label>
+      <input type="text" id="car" name="car" placeholder="npr. Toyota Yaris" maxlength="60" value="{{ form.get('car', '') }}">
+    </div>
+
+    <div class="field">
+      <label for="notes">Napomena</label>
+      <textarea id="notes" name="notes" rows="3" maxlength="300" placeholder="Opcionalno: npr. mjesto nalaska, prtljaga…">{{ form.get('notes', '') }}</textarea>
+      <span class="field-hint">Najviše 300 znakova.</span>
+      {% if errors.get('notes') %}<span class="field-error">{{ errors.notes }}</span>{% endif %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{ 'Spremi izmjene' if mode == 'edit' else 'Objavi vožnju' }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('ride_detail', ride_id=ride.id) if mode == 'edit' else url_for('rides') }}">Odustani</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

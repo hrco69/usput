@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ride_card %}
+{% block title %}Usput — vozi se usput{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Zajednički prijevoz po Zagrebu</p>
+      <h1>Vozi se usput.</h1>
+      <p class="lead">Pronađi prijevoz kroz Zagreb ili ponudi slobodno mjesto u svom automobilu. Više ljudi, manje praznih sjedala.</p>
+
+      <form class="search-card" method="get" action="{{ url_for('rides') }}">
+        <div class="search-row">
+          <div class="field">
+            <label for="s-origin">Polazište</label>
+            <select id="s-origin" name="origin">
+              <option value="">Bilo gdje</option>
+              {% for loc in locations %}<option value="{{ loc }}">{{ loc }}</option>{% endfor %}
+            </select>
+          </div>
+          <button type="button" class="swap-btn" id="swap-btn" aria-label="Zamijeni polazište i odredište" title="Zamijeni">⇆</button>
+          <div class="field">
+            <label for="s-destination">Odredište</label>
+            <select id="s-destination" name="destination">
+              <option value="">Bilo gdje</option>
+              {% for loc in locations %}<option value="{{ loc }}">{{ loc }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="s-date">Datum</label>
+            <input type="date" id="s-date" name="date">
+          </div>
+          <div class="field field-submit">
+            <button type="submit" class="btn btn-primary">Pronađi vožnju</button>
+          </div>
+        </div>
+      </form>
+      <a class="hero-secondary" href="{{ url_for('ride_new') }}">ili ponudi vožnju →</a>
+    </div>
+
+    <aside class="hero-visual" aria-hidden="true">
+      <div class="map-card">
+        <div class="map-route">
+          <span class="map-dot map-dot-a"></span>
+          <span class="map-path"></span>
+          <span class="map-dot map-dot-b"></span>
+        </div>
+        <div class="map-labels">
+          <span>Vrapče</span>
+          <span>Centar</span>
+        </div>
+        <div class="map-mini-card">
+          <strong>07:30</strong>
+          <span>2 slobodna mjesta · 1,50 €</span>
+        </div>
+        <div class="map-mini-card map-mini-card-2">
+          <strong>08:00</strong>
+          <span>3 slobodna mjesta · 2,00 €</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="container section">
+  <div class="section-head">
+    <h2>Nadolazeće vožnje</h2>
+    <a class="link-arrow" href="{{ url_for('rides') }}">Sve vožnje →</a>
+  </div>
+  {% if upcoming %}
+    <div class="ride-list">
+      {% for ride in upcoming %}{{ ride_card(ride) }}{% endfor %}
+    </div>
+  {% else %}
+    <p class="empty">Trenutno nema objavljenih vožnji. <a href="{{ url_for('ride_new') }}">Budi prvi i ponudi vožnju.</a></p>
+  {% endif %}
+</section>
+
+<section class="container section how">
+  <h2 class="sr-visually">Kako funkcionira</h2>
+  <div class="how-grid">
+    <div class="how-step"><span class="how-num">1</span><h3>Odaberi rutu</h3><p>Upiši polazište, odredište i datum te pretraži dostupne vožnje.</p></div>
+    <div class="how-step"><span class="how-num">2</span><h3>Rezerviraj</h3><p>Otvori detalje vožnje i rezerviraj slobodno mjesto u jednom kliku.</p></div>
+    <div class="how-step"><span class="how-num">3</span><h3>Putujte zajedno</h3><p>Nađite se na dogovorenom mjestu i podijelite trošak puta.</p></div>
+  </div>
+</section>
+{% endblock %}
