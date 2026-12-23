@@ -4,6 +4,8 @@
 
 > Slogan: „Vozi se usput.” · Poruka: „Pronađi prijevoz kroz Zagreb ili ponudi slobodno mjesto u svom automobilu.”
 
+**🌐 Živa verzija:** https://usput-three.vercel.app · **Demo prijava:** `ana@example.test` / `UsputDemo2026!`
+
 Ovo je **web-aplikacija za standardni internetski preglednik** (desktop, uz responzivnost za mobilne preglednike). Nije mobilna/native/PWA aplikacija. Namjerno mali MVP za demonstraciju, ne produkcijska platforma.
 
 ## Problem i rješenje
@@ -93,6 +95,13 @@ Testovi koriste odvojenu privremenu SQLite bazu (nikad radnu/demo bazu) i pokriv
 - `python seed.py` je **idempotentan**: ponovno pokretanje ne duplicira ponude niti briše korisničke podatke. Datumi se računaju relativno na dan pokretanja (sutra i sljedećih dana).
 - `python seed.py --reset-demo` briše i ponovno puni **samo demo bazu** (jasno označena destruktivna opcija).
 - `docs/demo-backup.sql` je demonstracijski SQL dump s isključivo fiktivnim podacima. Svježi `seed.py` uvijek daje aktualne datume; backup služi kao primjer i ne učitava se automatski preko postojeće baze.
+
+## Hosting (živa verzija)
+Aplikacija je postavljena na **Vercel** (pokreće Flask), s **PostgreSQL** bazom na **Neon**.
+- Kod sam bira backend: ako je postavljen `DATABASE_URL`/`POSTGRES_URL` → PostgreSQL (`schema_pg.sql`), inače lokalni SQLite (`schema.sql`). Vidi `db.py`.
+- Tajne (`DATABASE_URL`, `SECRET_KEY`) su Vercel environment varijable, nisu u kodu.
+- Živi URL: https://usput-three.vercel.app
+- Za školsku predaju dovoljan je i lokalni prikaz; hosting je dodatak.
 
 ## Ograničenja MVP-a (namjerno izostavljeno)
 Nema stvarnih uplata, GPS-a/karata, optimizacije rute, chata, notifikacija, recenzija, admin panela, više gradova, serijskih ponavljajućih vožnji, potvrde e-maila, reset lozinke, vanjskog logina ni deploymenta. Doprinos je informativan prijedlog podjele troška, ne naplata.

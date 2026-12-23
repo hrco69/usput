@@ -1,0 +1,24 @@
+# Ne slati na Vercel (runtime ih ne treba ili sadrže tajne / velik su balast)
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Tajne i lokalna runtime baza
+instance/
+*.db
+*.sqlite
+*.sqlite3
+.env*
+
+# Lokalni/razvojni materijali nepotrebni u produkciji
+tests/
+docs/
+predaja/
+.playwright-mcp/
+.git/
+.claude/
+CLAUDE.md
+USPUT_MASTER_PROMPT.md

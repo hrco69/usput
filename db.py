@@ -24,6 +24,9 @@ ZAGREB = ZoneInfo("Europe/Zagreb")
 # Ako je postavljen DATABASE_URL / POSTGRES_URL u okolini -> Postgres.
 # ---------------------------------------------------------------------------
 DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+if DATABASE_URL:
+    # Ukloni eventualni BOM i razmake (npr. kad vrijednost dođe s BOM-om kroz CLI pipe).
+    DATABASE_URL = DATABASE_URL.replace("﻿", "").strip()
 USE_POSTGRES = bool(DATABASE_URL)
 # Dodatak za zaključavanje retka u transakciji (Postgres) — SQLite koristi BEGIN IMMEDIATE.
 FOR_UPDATE = " FOR UPDATE" if USE_POSTGRES else ""

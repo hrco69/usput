@@ -38,3 +38,6 @@ predaja/
 CLAUDE.md
 USPUT_MASTER_PROMPT.md
 docs/PROJECT_MEMORY.md
+
+.vercel
+.env*
