@@ -20,17 +20,36 @@
         <span class="brand-text">usput<span class="brand-dot">.</span></span>
       </a>
       <nav class="main-nav" aria-label="Glavna navigacija">
-        <a href="{{ url_for('rides') }}">Pronađi vožnju</a>
-        <a href="{{ url_for('ride_new') }}">Ponudi vožnju</a>
+        <a href="{{ url_for('rides') }}" class="nav-link {{ 'active' if request.endpoint in ['rides', 'ride_detail'] }}"{{ ' aria-current=page' | safe if request.endpoint in ['rides', 'ride_detail'] }}>Pronađi vožnju</a>
+        <a href="{{ url_for('ride_new') }}" class="nav-link {{ 'active' if request.endpoint in ['ride_new', 'ride_edit'] }}"{{ ' aria-current=page' | safe if request.endpoint in ['ride_new', 'ride_edit'] }}>Ponudi vožnju</a>
         {% if current_user %}
-          <a href="{{ url_for('my_rides') }}">Moje vožnje</a>
-          <span class="nav-user">
-            <span class="avatar" aria-hidden="true">{{ current_user.name | initials }}</span>
-            <form method="post" action="{{ url_for('logout') }}" class="logout-form">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-              <button type="submit" class="btn-link">Odjava</button>
-            </form>
-          </span>
+          <div class="profile" id="profile">
+            <button type="button" class="profile-trigger" id="profile-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="profile-menu">
+              <span class="avatar" aria-hidden="true">{{ current_user.name | initials }}</span>
+              <span class="profile-name">{{ current_user.name.split()[0] }}</span>
+              <svg class="profile-caret" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="profile-menu" id="profile-menu" role="menu" hidden>
+              <div class="profile-head">
+                <span class="avatar" aria-hidden="true">{{ current_user.name | initials }}</span>
+                <span class="profile-head-info">
+                  <strong>{{ current_user.name }}</strong>
+                  <span class="profile-head-email">{{ current_user.email }}</span>
+                </span>
+              </div>
+              <a class="profile-item" role="menuitem" href="{{ url_for('my_rides') }}">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10.5 10 4l7 6.5M5 9v7h4v-4h2v4h4V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Moje vožnje
+              </a>
+              <form method="post" action="{{ url_for('logout') }}" class="profile-logout">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="profile-item profile-item-danger" role="menuitem">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 7V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2M9 10h7m0 0-2.5-2.5M16 10l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Odjava
+                </button>
+              </form>
+            </div>
+          </div>
         {% else %}
           <a class="btn btn-primary btn-sm" href="{{ url_for('login') }}">Prijava</a>
         {% endif %}

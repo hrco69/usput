@@ -92,8 +92,66 @@ a:hover { text-decoration: underline; }
 .main-nav { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
 .main-nav a { color: var(--text); font-weight: 600; }
 .main-nav a:hover { color: var(--green-700); text-decoration: none; }
-.nav-user { display: inline-flex; align-items: center; gap: 12px; }
-.logout-form { margin: 0; }
+
+/* Navigacijski link s mjestom za animirani rub (bez layout pomaka kad postane aktivan) */
+.nav-link { position: relative; padding: 8px 16px; border-radius: 999px; }
+.nav-link:hover { text-decoration: none; background: rgba(23, 111, 88, .06); }
+.nav-link.active { color: var(--green-900); background: var(--surface); }
+.nav-link.active::before {
+  content: ""; position: absolute; inset: 0; border-radius: 999px; padding: 2px;
+  background: conic-gradient(from var(--nav-angle), transparent 0deg, var(--green-700) 70deg, var(--accent) 140deg, transparent 210deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  pointer-events: none;
+  animation: nav-border-spin 3.2s linear infinite;
+}
+
+@property --nav-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes nav-border-spin {
+  to { --nav-angle: 360deg; }
+}
+/* Fallback ako preglednik ne podržava @property: statičan suptilan rub umjesto animacije */
+@supports not (background: conic-gradient(from var(--nav-angle), red, blue)) {
+  .nav-link.active { box-shadow: 0 0 0 2px var(--green-700); }
+  .nav-link.active::before { display: none; }
+}
+/* Profil dropdown */
+.profile { position: relative; }
+.profile-trigger {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+  padding: 5px 12px 5px 5px; font: inherit; color: var(--text); transition: border-color .15s ease, box-shadow .15s ease;
+}
+.profile-trigger:hover { border-color: var(--green-700); }
+.profile-trigger[aria-expanded="true"] { border-color: var(--green-700); box-shadow: 0 0 0 3px rgba(23, 111, 88, .15); }
+.profile-name { font-weight: 700; font-size: 14px; }
+.profile-caret { color: var(--text-muted); transition: transform .15s ease; }
+.profile-trigger[aria-expanded="true"] .profile-caret { transform: rotate(180deg); }
+.profile-menu {
+  position: absolute; right: 0; top: calc(100% + 10px); min-width: 240px; z-index: 50;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-lg); padding: 8px; overflow: hidden;
+}
+.profile-menu[hidden] { display: none; }
+.profile-head { display: flex; align-items: center; gap: 10px; padding: 10px 10px 12px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.profile-head-info { display: flex; flex-direction: column; min-width: 0; }
+.profile-head-info strong { color: var(--green-900); font-size: 14px; }
+.profile-head-email { font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-logout { margin: 0; }
+.profile-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  font: inherit; font-weight: 600; color: var(--text); background: none; border: none; cursor: pointer; text-decoration: none;
+}
+.profile-item svg { width: 18px; height: 18px; flex: none; color: var(--text-muted); }
+.profile-item:hover { background: var(--mint); text-decoration: none; }
+.profile-item-danger { color: var(--error); margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--border); }
+.profile-item-danger svg { color: var(--error); }
+.profile-item-danger:hover { background: #fdeceb; }
 .avatar {
   display: inline-flex; align-items: center; justify-content: center;
   width: 36px; height: 36px; border-radius: 50%; background: var(--mint);

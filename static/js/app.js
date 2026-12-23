@@ -16,6 +16,35 @@
     });
   }
 
+  // Profil dropdown u headeru.
+  var trigger = document.getElementById("profile-trigger");
+  var menu = document.getElementById("profile-menu");
+  if (trigger && menu) {
+    var closeMenu = function () {
+      menu.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+    };
+    var openMenu = function () {
+      menu.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+    };
+    trigger.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (menu.hidden) { openMenu(); } else { closeMenu(); }
+    });
+    document.addEventListener("click", function (e) {
+      if (!menu.hidden && !menu.contains(e.target) && !trigger.contains(e.target)) {
+        closeMenu();
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !menu.hidden) {
+        closeMenu();
+        trigger.focus();
+      }
+    });
+  }
+
   // Popunjavanje demo računa na stranici prijave.
   var fillButtons = document.querySelectorAll(".demo-fill");
   fillButtons.forEach(function (btn) {
