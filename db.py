@@ -11,12 +11,22 @@ Prikaz i unos su u lokalnom zagrebačkom vremenu; u bazi se pohranjuje ISO 8601 
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from datetime import datetime, timezone, date
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 ZAGREB = ZoneInfo("Europe/Zagreb")
+
+# ---------------------------------------------------------------------------
+# Odabir backenda: lokalno SQLite, produkcija (Vercel) PostgreSQL.
+# Ako je postavljen DATABASE_URL / POSTGRES_URL u okolini -> Postgres.
+# ---------------------------------------------------------------------------
+DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+USE_POSTGRES = bool(DATABASE_URL)
+# Dodatak za zaključavanje retka u transakciji (Postgres) — SQLite koristi BEGIN IMMEDIATE.
+FOR_UPDATE = " FOR UPDATE" if USE_POSTGRES else ""
 
 # Unaprijed definirana mjesta (kvartovi i čvorišta). Nema geocodera; biranje iz selecta.
 LOCATIONS = [
@@ -44,22 +54,106 @@ HR_MONTHS = [
 ]
 
 
-def get_connection(db_path: str) -> sqlite3.Connection:
-    """Otvori SQLite konekciju s uključenim foreign keyevima i Row factoryjem."""
+class DbConnection:
+    """Tanki omotač koji ujednačuje sqlite3 i psycopg3.
+
+    - prevodi `?` placeholdere u `%s` za Postgres,
+    - izlaže execute/commit/rollback/close jednako za oba backenda,
+    - `row["stupac"]` radi na oba (sqlite3.Row odnosno psycopg dict_row).
+    """
+
+    def __init__(self, raw, is_postgres: bool):
+        self._raw = raw
+        self.is_postgres = is_postgres
+
+    def execute(self, sql: str, params=()):
+        if self.is_postgres:
+            sql = sql.replace("?", "%s")
+        return self._raw.execute(sql, params)
+
+    def commit(self):
+        self._raw.commit()
+
+    def rollback(self):
+        self._raw.rollback()
+
+    def close(self):
+        self._raw.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+
+def get_connection(db_path: str | None = None) -> "DbConnection":
+    """Otvori konekciju prema odabranom backendu."""
+    if USE_POSTGRES:
+        import psycopg
+        from psycopg.rows import dict_row
+        raw = psycopg.connect(DATABASE_URL, row_factory=dict_row, autocommit=False)
+        return DbConnection(raw, True)
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    return DbConnection(conn, False)
 
 
-def init_db(db_path: str, schema_path: str | None = None) -> None:
-    """Kreiraj potrebne direktorije i primijeni shemu (idempotentno)."""
+def init_db(db_path: str | None = None, schema_path: str | None = None) -> None:
+    """Primijeni shemu (idempotentno) na odgovarajući backend."""
+    if USE_POSTGRES:
+        schema = Path(__file__).with_name("schema_pg.sql").read_text(encoding="utf-8")
+        conn = get_connection()
+        try:
+            for stmt in [s.strip() for s in schema.split(";") if s.strip()]:
+                conn.execute(stmt)
+            conn.commit()
+        finally:
+            conn.close()
+        return
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     if schema_path is None:
         schema_path = str(Path(__file__).with_name("schema.sql"))
-    with get_connection(db_path) as conn:
-        with open(schema_path, "r", encoding="utf-8") as fh:
-            conn.executescript(fh.read())
+    conn = get_connection(db_path)
+    try:
+        conn._raw.executescript(Path(schema_path).read_text(encoding="utf-8"))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Pomoćne funkcije koje skrivaju razlike između backenda
+# ---------------------------------------------------------------------------
+
+def insert_returning_id(conn: "DbConnection", sql: str, params=()) -> int:
+    """INSERT koji vraća id novog retka (RETURNING na Postgresu, lastrowid na SQLite)."""
+    if conn.is_postgres:
+        cur = conn.execute(sql + " RETURNING id", params)
+        return cur.fetchone()["id"]
+    cur = conn.execute(sql, params)
+    return cur.lastrowid
+
+
+def begin_immediate(conn: "DbConnection") -> None:
+    """Započni transakciju sa zaključavanjem za pisanje.
+
+    SQLite: BEGIN IMMEDIATE. Postgres: transakcija se automatski otvara
+    (autocommit=False); zaključavanje retka radi se s `... FOR UPDATE` (vidi FOR_UPDATE).
+    """
+    if not conn.is_postgres:
+        conn.execute("BEGIN IMMEDIATE")
+
+
+# Iznimke po backendu (koristi se u logici rezervacija).
+if USE_POSTGRES:
+    import psycopg as _psycopg
+    IntegrityError = _psycopg.errors.UniqueViolation
+    DbError = _psycopg.Error
+else:
+    IntegrityError = sqlite3.IntegrityError
+    DbError = sqlite3.Error
 
 
 # ---------------------------------------------------------------------------

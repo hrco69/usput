@@ -59,16 +59,16 @@ def ensure_users(conn) -> dict[str, int]:
     ids: dict[str, int] = {}
     for name, email in DEMO_USERS:
         row = conn.execute(
-            "SELECT id FROM users WHERE email = ? COLLATE NOCASE", (email,)
+            "SELECT id FROM users WHERE email = ?", (email,)
         ).fetchone()
         if row:
             ids[email] = row["id"]
         else:
-            cur = conn.execute(
+            ids[email] = dbmod.insert_returning_id(
+                conn,
                 "INSERT INTO users (name, email, password_hash) VALUES (?,?,?)",
                 (name, email, pwd_hash),
             )
-            ids[email] = cur.lastrowid
     return ids
 
 
@@ -101,15 +101,23 @@ def ensure_sample_booking(conn, user_ids: dict[str, int]) -> None:
         (user_ids["luka@example.test"], "Dubrava", "Glavni kolodvor"),
     ).fetchone()
     if ride:
-        conn.execute(
-            "INSERT OR IGNORE INTO bookings (ride_id, passenger_id) VALUES (?, ?)",
-            (ride["id"], ana),
-        )
+        if dbmod.USE_POSTGRES:
+            conn.execute(
+                "INSERT INTO bookings (ride_id, passenger_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                (ride["id"], ana),
+            )
+        else:
+            conn.execute(
+                "INSERT OR IGNORE INTO bookings (ride_id, passenger_id) VALUES (?, ?)",
+                (ride["id"], ana),
+            )
 
 
 def reset_demo(conn) -> None:
     print("--reset-demo: brišem sve demo podatke i ponovno punim.")
-    conn.executescript("DELETE FROM bookings; DELETE FROM rides; DELETE FROM users;")
+    conn.execute("DELETE FROM bookings")
+    conn.execute("DELETE FROM rides")
+    conn.execute("DELETE FROM users")
     conn.commit()
 
 

@@ -49,7 +49,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__, instance_relative_config=True)
 
     instance_path = Path(app.instance_path)
-    instance_path.mkdir(parents=True, exist_ok=True)
+    try:
+        instance_path.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass  # serverless FS može biti read-only; tada koristimo env varijable
 
     default_db = str(instance_path / "usput.db")
     app.config.update(
@@ -62,8 +65,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     if test_config:
         app.config.update(test_config)
 
-    # Osiguraj shemu baze pri pokretanju.
-    dbmod.init_db(app.config["DATABASE"])
+    # Shema: lokalno (SQLite) kreiraj pri pokretanju; na Postgresu se primjenjuje
+    # jednom preko seed.py (izbjegavamo spor cold-start i utrke pri svakom zahtjevu).
+    if not dbmod.USE_POSTGRES:
+        dbmod.init_db(app.config["DATABASE"])
 
     _register_teardown(app)
     _register_template_filters(app)
@@ -73,23 +78,30 @@ def create_app(test_config: dict | None = None) -> Flask:
 
 
 def _load_secret_key(instance_path: Path) -> str:
-    """SECRET_KEY iz okoline ili nasumično generiran lokalni secret u instance direktoriju."""
-    env_key = os.environ.get("USPUT_SECRET_KEY")
+    """SECRET_KEY iz okoline ili nasumično generiran lokalni secret u instance direktoriju.
+
+    Na produkciji (Vercel) postavlja se preko env varijable; lokalni zapis u datoteku
+    je u try/except jer serverless FS može biti read-only.
+    """
+    env_key = os.environ.get("SECRET_KEY") or os.environ.get("USPUT_SECRET_KEY")
     if env_key:
         return env_key
     key_file = instance_path / "secret_key.txt"
-    if key_file.exists():
-        return key_file.read_text(encoding="utf-8").strip()
-    key = secrets.token_hex(32)
-    key_file.write_text(key, encoding="utf-8")
-    return key
+    try:
+        if key_file.exists():
+            return key_file.read_text(encoding="utf-8").strip()
+        key = secrets.token_hex(32)
+        key_file.write_text(key, encoding="utf-8")
+        return key
+    except OSError:
+        return secrets.token_hex(32)  # fallback kad FS nije zapisiv
 
 
 # ---------------------------------------------------------------------------
 # Konekcija po zahtjevu
 # ---------------------------------------------------------------------------
 
-def get_db() -> sqlite3.Connection:
+def get_db():
     if "db" not in g:
         g.db = dbmod.get_connection(_current_app_db_path())
     return g.db
@@ -315,7 +327,8 @@ def _register_routes(app: Flask) -> None:
                 return render_template(
                     "ride_form.html", mode="new", errors=errors, form=request.form,
                 ), 400
-            cur = get_db().execute(
+            new_id = dbmod.insert_returning_id(
+                get_db(),
                 """INSERT INTO rides
                    (driver_id, origin, destination, departure_at, capacity,
                     contribution_cents, car, notes)
@@ -326,7 +339,7 @@ def _register_routes(app: Flask) -> None:
             )
             get_db().commit()
             flash("Vožnja je objavljena.", "success")
-            return redirect(url_for("ride_detail", ride_id=cur.lastrowid))
+            return redirect(url_for("ride_detail", ride_id=new_id))
 
         return render_template("ride_form.html", mode="new", errors={}, form={})
 
@@ -390,8 +403,10 @@ def _register_routes(app: Flask) -> None:
         validate_csrf()
         conn = get_db()
         try:
-            conn.execute("BEGIN IMMEDIATE")
-            ride = conn.execute("SELECT * FROM rides WHERE id = ?", (ride_id,)).fetchone()
+            dbmod.begin_immediate(conn)
+            ride = conn.execute(
+                f"SELECT * FROM rides WHERE id = ?{dbmod.FOR_UPDATE}", (ride_id,)
+            ).fetchone()
             if ride is None:
                 conn.rollback()
                 abort(404)
@@ -402,7 +417,7 @@ def _register_routes(app: Flask) -> None:
             # ali vožnja više nije aktivna pa rezervacije nisu aktivne.
             conn.execute("UPDATE rides SET status = 'cancelled' WHERE id = ?", (ride_id,))
             conn.commit()
-        except sqlite3.Error:
+        except dbmod.DbError:
             conn.rollback()
             raise
         flash("Vožnja je otkazana.", "success")
@@ -494,7 +509,7 @@ def _register_routes(app: Flask) -> None:
             email = request.form.get("email", "").strip().lower()
             password = request.form.get("password", "")
             user = get_db().execute(
-                "SELECT * FROM users WHERE email = ? COLLATE NOCASE", (email,)
+                "SELECT * FROM users WHERE email = ?", (email,)
             ).fetchone()
             if user is None or not check_password_hash(user["password_hash"], password):
                 flash("Neispravan email ili lozinka.", "error")
@@ -520,7 +535,7 @@ def _register_routes(app: Flask) -> None:
             errors["password"] = "Lozinka mora imati najmanje 8 znakova."
         if not errors:
             existing = get_db().execute(
-                "SELECT 1 FROM users WHERE email = ? COLLATE NOCASE", (email,)
+                "SELECT 1 FROM users WHERE email = ?", (email,)
             ).fetchone()
             if existing:
                 errors["email"] = "Taj email je već registriran."
@@ -529,13 +544,14 @@ def _register_routes(app: Flask) -> None:
                 "auth.html", mode="register", form=request.form, errors=errors
             ), 400
 
-        cur = get_db().execute(
+        new_id = dbmod.insert_returning_id(
+            get_db(),
             "INSERT INTO users (name, email, password_hash) VALUES (?,?,?)",
             (name, email, generate_password_hash(password)),
         )
         get_db().commit()
         session.clear()
-        session["user_id"] = cur.lastrowid
+        session["user_id"] = new_id
         flash("Račun je stvoren. Dobro došli u Usput!", "success")
         return _redirect_after_auth()
 
@@ -661,11 +677,16 @@ def _parse_ride_form(lock_route=False, existing=None, min_capacity=0):
     }, {}
 
 
-def _book_seat(conn: sqlite3.Connection, ride_id: int, user_id: int):
-    """Rezervacija mjesta u jednoj transakciji (BEGIN IMMEDIATE). Vraća (poruka, kategorija)."""
+def _book_seat(conn, ride_id: int, user_id: int):
+    """Rezervacija mjesta u jednoj transakciji sa zaključavanjem retka.
+
+    SQLite: BEGIN IMMEDIATE. Postgres: SELECT ... FOR UPDATE. Vraća (poruka, kategorija).
+    """
     try:
-        conn.execute("BEGIN IMMEDIATE")
-        ride = conn.execute("SELECT * FROM rides WHERE id = ?", (ride_id,)).fetchone()
+        dbmod.begin_immediate(conn)
+        ride = conn.execute(
+            f"SELECT * FROM rides WHERE id = ?{dbmod.FOR_UPDATE}", (ride_id,)
+        ).fetchone()
         if ride is None:
             conn.rollback()
             abort(404)
@@ -697,10 +718,10 @@ def _book_seat(conn: sqlite3.Connection, ride_id: int, user_id: int):
         )
         conn.commit()
         return "Mjesto je rezervirano! Vidimo se usput.", "success"
-    except sqlite3.IntegrityError:
+    except dbmod.IntegrityError:
         conn.rollback()
         return "Već imate rezervaciju za ovu vožnju.", "error"
-    except sqlite3.Error:
+    except dbmod.DbError:
         conn.rollback()
         raise
 

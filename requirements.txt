@@ -1,3 +1,6 @@
 Flask>=3.0,<4.0
 # tzdata osigurava Europe/Zagreb vremensku zonu na Windowsu gdje zoneinfo nema sistemsku bazu zona
 tzdata>=2024.1
+# PostgreSQL adapter — koristi se samo u produkciji (kada je postavljen DATABASE_URL/POSTGRES_URL).
+# Lokalno (SQLite) se ne importa, ali Vercel ga instalira iz ovog popisa.
+psycopg[binary]>=3.1
